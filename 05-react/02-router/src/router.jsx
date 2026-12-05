@@ -26,4 +26,4 @@ export default router;
   - SSR(Server Side Rendering) : 서버에서 화면을 그려내서 브라우저 전달 --> Next.js
   - CSR(Client Side Rendering) : 클라이언트에서 화면을 그려내는 방식 --> React
   - SPA(Single Page Application) : HTML 페이지가 하나뿐인 애플리케이션 --> React
-*/ 
+*/
