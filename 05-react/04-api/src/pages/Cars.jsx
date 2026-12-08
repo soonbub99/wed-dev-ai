@@ -7,8 +7,8 @@ import { getCars, deleteCar } from "../api/cars.js";
 import { toast } from "@/components/ui/toast";
 
 const Cars = () => {
-   // 수정 중인 차의 정보 -> 객체인 경우는 보통 기본값을 null
-   const[editingCar, setEditingCar]= useState(null);
+  // 수정 중인 차의 정보 -> 객체인 경우는 보통 기본값을 null
+  const [editingCar, setEditingCar] = useState(null);
 
   // 날짜 변환을 위한 함수 'YYYY-MM-DD'
   const toDate = (value) => {
@@ -71,12 +71,12 @@ const Cars = () => {
           {/* key : 값이 바뀌면 모달을 새로 만든다
            -> defaultValue가 새 차 값으로 다시 채워짐 */}
           <CarsModal
-          key={editingCar ? editingCar.id : "new"}
-           open={open}
-            setOpen={setOpen} 
+            key={editingCar ? editingCar.id : "new"}
+            open={open}
+            setOpen={setOpen}
             getCars={fetchCars}
-            car={editingCar} 
-            />
+            car={editingCar}
+          />
         </div>
       </section>
       <section className="vehicle-search">
@@ -95,7 +95,7 @@ const Cars = () => {
             year={car.production_year}
             serviceCount={car.service_count}
             lastDate={toDate(car.latest_service_date)}
-            lastItem="엔진오일 교환"
+            lastItem={car.latest_service_item}
             onDelete={() => handleDelete(car.id)}
             onEdit={() => {
               setOpen(true);
