@@ -1,6 +1,6 @@
 /*
   tailuindcss
-  1. npm i tailwindcss @tailwindcss/vite
+  1. npm i tailwindcss @tailwindcss/vite 설치를 해야 함(터미널에서)
   2. vite.config.js 에 tailwinds 관련 설정 코드 추가
   3. tailwind.css 추가
   4. main.jsx에 tailwind.css import!
@@ -25,13 +25,14 @@ const CarsCard = ({
     // min-width: 0;                     -> min-w-0
     // padding: 16px                    -> p-4
 
-    <div className="bg-card
+    <div
+      className="bg-card
                     border border-line
                     rounded-[14px] 
                     shadow-[0_1px_3px_rgba(0,0,0,0.02)]
                     min-w-0
                     p-4"
-                    >
+    >
       <div className="card-header">
         <span className="plate">{plate}</span>
         <span className="fuel-type">{fuel}</span>

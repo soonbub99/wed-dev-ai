@@ -6,7 +6,7 @@ import { useState, useEffect } from "react";
 const Header = () => {
   const parhname = useLocation();
 
-  // 메쥬가 열렸는지 (true) 닫혔는지(false)
+  // 메뉴가 열렸는지 (true) 닫혔는지(false)
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
 

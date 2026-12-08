@@ -28,7 +28,7 @@ select distinct car_id from consultations; -- 상담을 한 차
  select * from cars c
  where not exists (select 1 from consultations where c.id = car_id );
  
- -- any, all
+ -- any(목록 중에 하나만), all(전분다)
  -- 모든 엔진오일보다 비싼 정비 -> 최고값
  select service_date, item , cosr from maintenance_records
  where cost > all ( select cost from maintenance_records where item = '엔진오일 교체');
