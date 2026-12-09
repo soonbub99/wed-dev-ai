@@ -4,13 +4,14 @@
 import { pool } from "../db.js";
 
 export const findCars = async () => {
+  // 방법 2. 퀴리 하나로 해결
   const { rows: cars } = await pool.query(`select * from cars`);
   const { rows: counts } =
     await pool.query(`select car_id, count(*) as service_count
                     from maintenance_records
                     group by car_id`);
   const rows = cars.map((car) => {
-     const found = counts.find((c) => c.car_id === car.id);
+    const found = counts.find((c) => c.car_id === car.id);
     return {
       ...car,
       service_count: found ? found.service_count : 0,
@@ -20,27 +21,25 @@ export const findCars = async () => {
 };
 
 export const findCarById = async (id) => {
-    const { rows } = await pool.query('select * from cars where id = $1',[id]);
-    //어차피 결과 1개만 필요하니까
-    return rows[0];
+  const { rows } = await pool.query("select * from cars where id = $1", [id]);
+  //어차피 결과 1개만 필요하니까
+  return rows[0];
 };
 
 export const insertCar = async () => {
-    const { rows } = await pool.query(
-        `insert into cars(plate,name,car_type,production_year,fuel,mileage)
+  const { rows } = await pool.query(
+    `insert into cars(plate,name,car_type,production_year,fuel,mileage)
          values($1, $2, $3, $4, $5, $6) returning id, plate`,
     [plate, name, car_type, production_year, fuel, mileage],
   );
 };
 
 export const updateCarBuId = async () => {
-    await pool.query(
-    
-    )
-    }
+  await pool.query();
+};
 
 export const deleteCarById = async (id) => {
-     const { rowCount } = req.body;
+  const { rowCount } = req.body;
   await pool.query(
     `update cars 
     set plate = $1, name = $2,
@@ -50,4 +49,4 @@ export const deleteCarById = async (id) => {
     [plate, name, car_type, production_year, fuel, mileage, id],
   );
   return rowCount === 0;
-  };
+};
