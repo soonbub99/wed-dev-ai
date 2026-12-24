@@ -28,7 +28,17 @@ def read_pokemon(name_ko: str):
     cur = conn.cursor()
     cur.execute("SELECT * FROM pokemon WHERE name_ko = ?", [name_ko])
     row = cur.fetchone()
-    return dict(row)
+    pokemon = dict(row)
+
+    # type 추가하기
+    cur.execute("SELECT type FROM pokemon_types WHERE pokemon_id = ?", [pokemon["id"]])
+    types = []
+    for row in cur.fetchall():
+        types.append(row["type"])
+
+    pokemon["type"] = ", ".join(types)
+    return pokemon
+
 
 class Pokemon(BaseModel):
     id: int
@@ -47,7 +57,7 @@ def create_pokemon(pokemon: Pokemon):
     VALUES(?, ?, ?, ?, ?)
     """, (pokemon.id, pokemon.name, pokemon.name_ko, pokemon.attack, pokemon.speed))
     cur.execute("""
-    INSERT INTO pokemon(pokemon_id, type)
+    INSERT INTO pokemon_types(pokemon_id, type)
     VALUES(?, ?)
     """, (pokemon.id, pokemon.type))
     conn.commit()
@@ -61,6 +71,9 @@ def update_pokemon(pokemon_id: int, pokemon: Pokemon):
     UPDATE pokemon SET name = ?, name_ko = ?, attack = ?, speed = ?
     WHERE id = ?
     """, (pokemon.name, pokemon.name_ko, pokemon.attack, pokemon.speed, pokemon_id))
+    # 타입 바꾸기 -> 예전 타입들은 지우고 보낸 새로운 타입으로 추가
+    cur.execute("DELETE FROM pokemon_types WHERE pokemon_id = ?",[pokemon_id])
+    cur.execute("INSERT INTO pokemon_types (pokemon_id, type) VALUES (?, ?)", (pokemon_id, pokemon.type))
     conn.commit()
     return {"message": "수정 완료", "name": pokemon.name_ko}
 
