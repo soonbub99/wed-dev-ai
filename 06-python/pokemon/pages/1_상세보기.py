@@ -27,6 +27,10 @@ st.write(pokemon["description"])
 st.write(pokemon["attack"])
 st.write(pokemon["speed"])
 
+# 대화하기 버튼 추가!
+if st.button("대화하기"):
+    st.switch_page("pages/4_대화하기.py")
+
 # 수정하기 페이지 넘어감
 if st.button("이름 바꾸기"):
     st.session_state["name_ko"] = pokemon["name_ko"]
