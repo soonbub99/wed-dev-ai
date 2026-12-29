@@ -3,6 +3,12 @@ import sqlite3
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from google import genai
+import json
+import uuid
+from langchain.tools import tool
+from langchain.agents import create_agent
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langgraph.checkpoint.memory import InMemorySaver
 
 load_dotenv(override=True)
 client = genai.Client()
@@ -100,6 +106,45 @@ class ChatRequest(BaseModel): # 포켓몬 한글이름, 내가 하는 말, 앞 �
      message: str
      interaction_id: str | None = None
 
+@tool
+def find_pokemon(name_ko: str) -> str:
+    """포켓몬 도감에서 한 마리를 찾아 분류, 타입, 능력치, 도감 설명을 알려 준다. name_ko는 한국어 이름 (예 : 피카츄, 꼬부기)"""
+    conn = sqlite3.connect("../app.db")
+    conn.row_factory = sqlite3.Row
+    cur = conn.cursor()
+    cur.execute("SELECT id, name_ko, category, hp, attack, defense, speed, description FROM pokemon WHERE name_ko = ?",
+                [name_ko])
+    row = cur.fetchone()
+    if row is None:
+        return f"{name_ko} : 도감에 없음"
+    pokemon = dict(row)
+    cur.execute("SELECT type FROM pokemon_types WHERE pokemon_id = ?", [pokemon["id"]])
+    pokemon["types"] = []
+    for type_row in cur.fetchall():
+        pokemon["types"].append(type_row["type"])
+    return json.dumps(pokemon, ensure_ascii=False)
+
+@tool
+def list_pokemon(type_name: str, min_speed: int) -> str:
+    """타입이 같고 속도가 min_speed 이상인 포켓몬을 빠른 순서로 10마리까지 알려 준다. type_name은 영어 소문자 (예 : fire, water)"""
+    conn = sqlite3.connect("../app.db")
+    conn.row_factory = sqlite3.Row
+    cur = conn.cursor()
+    cur.execute("""
+    SELECT p.name_ko, MAX(p.speed) AS speed FROM pokemon p
+    JOIN pokemon_types t ON p.id = t.pokemon_id
+    WHERE t.type = ? AND p.speed >= ?
+    GROUP BY p.name_ko
+    ORDER BY speed DESC
+    LIMIT 10
+    """, [type_name, min_speed])
+    result = []
+    for row in cur.fetchall():
+        result.append(dict(row))
+    return json.dumps(result, ensure_ascii=False)
+
+memory = InMemorySaver() # 대화 번호마다 앞 대화를 기억함 (서버를 다시 키면 지워짐)
+
 # 대화하기 POST / chat
 @app.post("/chat")
 def chat(request: ChatRequest):
@@ -112,15 +157,22 @@ def chat(request: ChatRequest):
     너는 포켓몬 {pokemon["name_ko"]}야. 분류는 {pokemon["category"]}야.
     도감 설명 : {pokemon["description"]}
     - 그 포켓몬이 된 것처럼 반말로 두세 문장만 말해
-    - 도감에 없는 내용은 지어내지 말고 모른다고 말해
+    - 다른 포켓몬이나 도감 내용이 필요하면 도구로 찾아보고 답해
+    - 도구로도 찾을 수 없는 내용은 지어내지 말고 모른다고 말해
     """
+    agent = create_agent(ChatGoogleGenerativeAI(model=MODEL), 
+                         tools=[find_pokemon, list_pokemon],
+                         system_prompt=role, checkpointer=memory)
 
-    if request.interaction_id is None:
-            answer = client.interactions.create(model=MODEL, input=request.message,
-                                                system_instruction=role)
-    else:
-        answer = client.interactions.create(model=MODEL, input=request.message,
-                                            system_instruction=role,
-                                            previous_interaction_id=request.interaction_id)
-    return {"answer": answer.output_text, "interaction_id": answer.id}
-    
+    chat_id = request.interaction_id
+    if chat_id is None: # 첫 질문일 시 uuid로 새 번호 만들기
+        chat_id = str(uuid.uuid4())
+
+    result = agent.invoke({"messages": [{"role": "user", "content": request.message}]},
+                          {"configurable": {"thread_id": chat_id}})
+
+    return {"answer": result["messages"][-1].text, "interaction_id": chat_id}
+
+# 폴더는 cd pokemon
+# 서버 실행 uv run uvicorn main:app --reload
+# 화면 실행 uv run streamlit run app.py 

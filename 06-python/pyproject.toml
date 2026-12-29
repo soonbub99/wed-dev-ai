@@ -8,6 +8,9 @@ dependencies = [
     "fastapi>=0.168.4",
     "google-genai>=3.12.0",
     "ipykernel>=7.4.0",
+    "langchain>=1.7.1",
+    "langchain-google-genai>=4.6.1",
+    "langchain-tavily>=0.2.18",
     "matplotlib>=3.11.2",
     "myweek",
     "numpy>=2.5.5",
@@ -18,6 +21,7 @@ dependencies = [
     "selenium>=4.55.0",
     "streamlit>=1.69.0",
     "supabase>=2.34.3",
+    "tzdata>=2026.6",
     "uvicorn>=0.58.0",
 ]
 
