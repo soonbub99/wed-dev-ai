@@ -9,11 +9,16 @@ from langchain.tools import tool
 from langchain.agents import create_agent
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.memory import InMemorySaver
+from langchain_core.vectorstores import InMemoryVectorStore
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 load_dotenv(override=True)
 client = genai.Client()
 
 MODEL = "gemini-3.5-flash-lite"
+EMBED_MODEL = "gemini-embedding-001"
+
+embeddings = GoogleGenerativeAIEmbeddings(model=EMBED_MODEL)
 
 app = FastAPI()
 
@@ -143,6 +148,18 @@ def list_pokemon(type_name: str, min_speed: int) -> str:
         result.append(dict(row))
     return json.dumps(result, ensure_ascii=False)
 
+@tool
+def search_description(question: str) -> str:
+    """도감 설명에서 질문과 뜻이 비슷한 포켓몬 2마리를 찾아 알려 준다. 이름 대신 생김새, 특징, 행동으로 물을 때 사용 (예 : 불을 뿜는 포켓몬)"""
+    # 노트북에서 저장한 백터 저장소 불러옴
+    store = InMemoryVectorStore.load("../pokemon_store.json", embeddings)
+    found = []
+    for doc, score in store.similarity_search_with_score(question, k=3):
+        found.append({"name_ko": doc.metadata["name_ko"],
+                      "description": doc.page_content,
+                      "score": score})
+    return json.dumps(found, ensure_ascii=False)
+
 memory = InMemorySaver() # 대화 번호마다 앞 대화를 기억함 (서버를 다시 키면 지워짐)
 
 # 대화하기 POST / chat
@@ -161,7 +178,7 @@ def chat(request: ChatRequest):
     - 도구로도 찾을 수 없는 내용은 지어내지 말고 모른다고 말해
     """
     agent = create_agent(ChatGoogleGenerativeAI(model=MODEL), 
-                         tools=[find_pokemon, list_pokemon],
+                         tools=[find_pokemon, list_pokemon, search_description],
                          system_prompt=role, checkpointer=memory)
 
     chat_id = request.interaction_id
